@@ -8,6 +8,7 @@ import { headers } from 'next/headers'
 import { routing } from '@/i18n/routing'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getProductKeyFromHost } from '@/products'
+import { isMarkdekockHost } from '@/lib/seo/markdekock'
 
 // ── Per-locale metadata (title, description, OG, hreflang) ───────────────────
 const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://aiquiz.kirkandblackbeard.com'
@@ -112,6 +113,16 @@ export async function generateMetadata({
   const { locale } = await params
   const headersList = await headers()
   const host = headersList.get('host') ?? ''
+
+  // Any single-segment URL that is not a locale (/over, /contact, typos) lands
+  // in this segment and renders a 404. Give it no canonical, OG or product
+  // title; Next adds noindex for the not-found response itself.
+  if (!(routing.locales as readonly string[]).includes(locale)) {
+    return {
+      title: isMarkdekockHost(host) ? 'Pagina niet gevonden | Mark de Kock' : 'Page not found',
+    }
+  }
+
   const productKey = getProductKeyFromHost(host)
   const meta = getLocaleMeta(productKey, locale)
 

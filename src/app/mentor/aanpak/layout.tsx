@@ -1,12 +1,10 @@
 import type { Metadata } from 'next'
 import {
-  buildPersonSchema,
   buildBreadcrumbSchema,
   buildProfessionalServiceSchema,
   serializeJsonLd,
 } from '@/lib/seo/structured-data'
-
-const BASE = 'https://markdekock.com'
+import { MDK_BASE as BASE, MDK_OG_IMAGE, mdkPersonRef } from '@/lib/seo/markdekock'
 
 export const metadata: Metadata = {
   title: 'Hoe ik werk — drie trajectopties | Mark de Kock',
@@ -31,16 +29,18 @@ export const metadata: Metadata = {
     siteName: 'Mark de Kock',
     type: 'website',
     locale: 'nl_NL',
+    images: [MDK_OG_IMAGE],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Hoe ik werk — drie trajectopties | Mark de Kock',
     description: 'Van verkenning tot strategisch partnerschap. Gratis intake, geen verplichting.',
+    images: [MDK_OG_IMAGE.url],
   },
   keywords: [
     'AI traject opties', 'strategisch mentorschap prijs', 'AI begeleiding kosten',
     'AI strategie traject', 'executive coaching AI', 'Mark de Kock aanpak',
-    'AI mentoring Nederland', 'Kirk & Blackbeard',
+    'AI begeleiding Nederland', 'Brand PWRD Media',
   ],
   authors: [{ name: 'Mark de Kock', url: BASE }],
 }
@@ -49,29 +49,22 @@ export const metadata: Metadata = {
 
 const jsonLd = serializeJsonLd([
   buildBreadcrumbSchema([
-    { name: 'Mark de Kock',   url: `${BASE}/mentor` },
+    { name: 'Mark de Kock',   url: BASE },
     { name: 'Hoe ik werk',    url: `${BASE}/mentor/aanpak` },
   ]),
-  buildPersonSchema({
-    name:        'Mark de Kock',
-    url:         BASE,
-    jobTitle:    'Strategisch mentor voor AI & executie',
-    description: 'Senior operator en partner bij Kirk & Blackbeard. Begeleidt leidinggevenden bij het vertalen van AI-ambitie naar richting, draagvlak en een eerste werkende use case.',
-    orgName:     'Kirk & Blackbeard',
-    orgUrl:      'https://kirkandblackbeard.com',
-    country:     'NL',
-    knowsAbout:  ['AI strategy', 'AI strategie', 'Digital transformation', 'Strategic mentoring', 'Execution', 'Change management'],
-    linkedin:    'https://www.linkedin.com/in/markdekock/',
-  }),
-  buildProfessionalServiceSchema({
-    name:         'AI Mentortraject — Verkenning',
+  // Person/Organization nodes come from the parent /mentor layout.
+  {
+    ...buildProfessionalServiceSchema({
+    name:         'AI-traject: Verkenning',
     url:          `${BASE}/mentor/aanpak`,
     description:  'Een verkenningstraject van 3–4 weken met situatieanalyse en eerlijk richtingadvies. Gratis intakegesprek.',
     providerName: 'Mark de Kock',
     country:      'Netherlands',
     languages:    ['nl', 'en', 'de'],
     freeIntake:   true,
-  }),
+    }),
+    provider: mdkPersonRef,
+  },
 ])
 
 // ── Layout ────────────────────────────────────────────────────────────────────

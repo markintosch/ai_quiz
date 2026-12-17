@@ -89,7 +89,8 @@ export async function generateMetadata(props: { searchParams: Promise<{ lang?: s
   }
   const m = titles[lang]
   return {
-    title:       m.title,
+    // absolute: the parent layout template would append "· AI-benchmark · Mark de Kock" again
+    title:       { absolute: m.title },
     description: m.desc,
     alternates:  { canonical: `${BASE}/ai_benchmark/dashboard` },
     openGraph: {

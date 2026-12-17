@@ -26,6 +26,7 @@ import CommentsList   from '@/components/blog/CommentsList'
 import CommentForm    from '@/components/blog/CommentForm'
 import { BlogCover } from '@/components/blog/BlogCover'
 import { pickOgImage } from '@/lib/blog/cover'
+import { MDK_OG_IMAGE, MDK_PERSON_ID, MDK_ORG_ID } from '@/lib/seo/markdekock'
 
 export const dynamic = 'force-dynamic'
 
@@ -95,7 +96,7 @@ export async function generateMetadata(
       // afbeelding is) of cover_poster als fallback. Anders geen og:image.
       images:      (() => {
         const og = pickOgImage(post.cover_image, post.cover_poster)
-        return og ? [{ url: og, alt: post.cover_alt ?? title }] : undefined
+        return og ? [{ url: og, alt: post.cover_alt ?? title }] : [MDK_OG_IMAGE]
       })(),
       publishedTime:  post.published_at ?? undefined,
       modifiedTime:   post.updated_at,
@@ -103,12 +104,12 @@ export async function generateMetadata(
       tags:           post.tags,
     },
     twitter: {
-      card:        pickOgImage(post.cover_image, post.cover_poster) ? 'summary_large_image' : 'summary',
+      card:        'summary_large_image',
       title,
       description,
       images:      (() => {
         const og = pickOgImage(post.cover_image, post.cover_poster)
-        return og ? [og] : undefined
+        return og ? [og] : [MDK_OG_IMAGE.url]
       })(),
     },
   }
@@ -142,19 +143,20 @@ export default async function BlogPostPage(
     description:      post.meta_description ?? post.excerpt ?? '',
     image:            (() => {
       const og = pickOgImage(post.cover_image, post.cover_poster)
-      return og ? [og] : undefined
+      return og ? [og] : [MDK_OG_IMAGE.url]
     })(),
     datePublished:    post.published_at,
     dateModified:     post.updated_at,
-    author: {
-      '@type': 'Person',
-      name:    post.author_name,
-      url:     `${BASE}/mentor`,
-    },
+    // Posts by Mark link to the site-wide Person node, so AI models connect
+    // the article to the same entity as the homepage and llms.txt.
+    author: post.author_name === 'Mark de Kock'
+      ? { '@type': 'Person', '@id': MDK_PERSON_ID, name: post.author_name, url: BASE }
+      : { '@type': 'Person', name: post.author_name },
     publisher: {
       '@type': 'Organization',
+      '@id':   MDK_ORG_ID,
       name:    'Brand PWRD Media',
-      url:     BASE,
+      url:     'https://brandpwrdmedia.com',
     },
     inLanguage:       post.locale,
     keywords:         post.tags.join(', '),

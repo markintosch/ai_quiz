@@ -4,6 +4,7 @@ import { getLocale } from 'next-intl/server'
 import { headers } from 'next/headers'
 import Script from 'next/script'
 import CookieConsent from '@/components/CookieConsent'
+import { isMarkdekockHost } from '@/lib/seo/markdekock'
 import './globals.css'
 
 const inter = Inter({ subsets: ['latin'] })
@@ -11,9 +12,23 @@ const inter = Inter({ subsets: ['latin'] })
 // ── GA4 measurement ID ────────────────────────────────────────────────────────
 const GA_ID = 'G-RYG1TNR7NS'
 
-export const metadata: Metadata = {
-  title: 'AI Maturity Assessment | Brand PWRD Media',
-  description: 'Benchmark your AI maturity across 6 dimensions in 5 minutes. Free, instant results.',
+// Fallback metadata for pages that set none (including 404s). Host-aware so
+// markdekock.com never shows the assessment product's title.
+export async function generateMetadata(): Promise<Metadata> {
+  let host = ''
+  try {
+    host = (await headers()).get('host') ?? ''
+  } catch { /* not available in some build contexts */ }
+  if (isMarkdekockHost(host)) {
+    return {
+      title:       'Mark de Kock | AI strategie & executie',
+      description: 'Mark de Kock, founder van Brand PWRD Media. Begeleiding voor leiders die AI serieus willen aanpakken, en AI-agents voor marketing- en salesteams.',
+    }
+  }
+  return {
+    title: 'AI Maturity Assessment | Brand PWRD Media',
+    description: 'Benchmark your AI maturity across 6 dimensions in 5 minutes. Free, instant results.',
+  }
 }
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

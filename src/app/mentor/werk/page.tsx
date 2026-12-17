@@ -32,8 +32,8 @@ const stagger = {
 const T = {
   nl: {
     navName:    'Mark de Kock',
-    navRole:    'Strategisch mentor voor AI & executie',
-    navPartner: 'Partner · Brand PWRD Media',
+    navRole:    'AI strategie & executie',
+    navPartner: 'Oprichter · Brand PWRD Media',
     navCta:     'Plan gesprek →',
 
     heroLabel:  'Wat ik maak',
@@ -123,14 +123,14 @@ const T = {
       { q: 'Wat maakt dit anders dan een coach of consultant?', a: 'Een coach werkt aan jou als persoon. Een consultant lost een probleem op. Ik doe iets ertussenin: ik help jou als leidinggevende de juiste beslissingen nemen over een specifiek strategisch vraagstuk — en zorg dat je het daarna zelf kunt. Terwijl ik ook de stakeholders binnen jouw omgeving meeneem op de reis naar hun doelen, met de ondersteuning van AI. Want AI zelf is nooit het doel.' },
     ],
 
-    footerCopy: 'Strategisch mentor voor AI & executie',
+    footerCopy: 'AI strategie & executie',
     footerSub:  'markdekock.com',
     footerBack: '← Terug naar markdekock.com',
   },
   en: {
     navName:    'Mark de Kock',
-    navRole:    'Strategic mentor for AI & execution',
-    navPartner: 'Partner · Brand PWRD Media',
+    navRole:    'AI strategy & execution',
+    navPartner: 'Founder · Brand PWRD Media',
     navCta:     'Book a call →',
 
     heroLabel:  'What I build',
@@ -220,7 +220,7 @@ const T = {
       { q: 'What makes this different from a coach or consultant?', a: 'A coach works on you as a person. A consultant solves a problem. I do something in between: I help you as a leader make the right decisions about a specific strategic question — and make sure you can do it yourself afterwards. While I also bring the stakeholders within your environment along on the journey towards their goals, with the support of AI. Because AI itself is never the goal.' },
     ],
 
-    footerCopy: 'Strategic mentor for AI & execution',
+    footerCopy: 'AI strategy & execution',
     footerSub:  'markdekock.com',
     footerBack: '← Back to markdekock.com',
   },

@@ -11,12 +11,10 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import {
   buildBreadcrumbSchema,
-  buildOrganizationSchema,
-  buildPersonSchema,
   serializeJsonLd,
 } from '@/lib/seo/structured-data'
 
-const BASE = 'https://markdekock.com'
+import { MDK_BASE as BASE, MDK_OG_IMAGE, mdkIdentityGraph, mdkOrgRef } from '@/lib/seo/markdekock'
 const CALENDLY_INTAKE = 'https://calendly.com/markiesbpm/ai-intro-meeting-mark-de-kock'
 
 // ── Brand tokens (zelfde palet als mentor page) ─────────────────────────────
@@ -44,6 +42,13 @@ export const metadata: Metadata = {
     siteName:    'Mark de Kock',
     type:        'website',
     locale:      'nl_NL',
+    images:      [MDK_OG_IMAGE],
+  },
+  twitter: {
+    card:        'summary_large_image',
+    title:       'AI-agents voor marketing & sales | Mark de Kock',
+    description: 'Werkende systemen die leren en je team verder versnellen.',
+    images:      [MDK_OG_IMAGE.url],
   },
 }
 
@@ -178,25 +183,10 @@ const STRUCTURED_DATA = serializeJsonLd([
     { name: 'Home',         url: BASE },
     { name: 'Oplossingen',  url: `${BASE}/oplossingen` },
   ]),
-  buildOrganizationSchema({
-    name: 'Brand PWRD Media',
-    url:  BASE,
-  }),
-  buildPersonSchema({
-    name:        'Mark de Kock',
-    url:         BASE,
-    jobTitle:    'Founder · AI strategie & executie',
-    description: 'Founder van Brand PWRD Media. Bouwt AI-agent-systemen voor marketing- en salesteams.',
-    orgName:     'Brand PWRD Media',
-    orgUrl:      BASE,
-    country:     'NL',
-    knowsAbout:  ['AI agents', 'Marketing automation', 'Sales operations', 'AI implementation', 'Generative AI', 'Brand strategy'],
-    linkedin:    'https://www.linkedin.com/in/markdekock/',
-  }),
+  ...mdkIdentityGraph(),
   // ItemList of the 6 products — gives Google rich-snippet eligibility
   // and gives LLMs a clean, citable list to reference in answers.
   {
-    '@context': 'https://schema.org',
     '@type':    'ItemList',
     name:        'AI-agent oplossingen voor marketing & sales',
     description: 'Zes productized AI-agent oplossingen, gebouwd op The Crew framework.',
@@ -209,11 +199,7 @@ const STRUCTURED_DATA = serializeJsonLd([
         name:          p.name,
         description:   p.tagline + ' ' + p.body,
         serviceType:   'AI marketing & sales automation',
-        provider: {
-          '@type': 'Organization',
-          name:    'Brand PWRD Media',
-          url:     BASE,
-        },
+        provider:      mdkOrgRef,
         areaServed:    'Netherlands',
         url:           `${BASE}/oplossingen#${p.name.toLowerCase().replace(/\s+/g, '-')}`,
       },

@@ -2,6 +2,9 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import MentorPage from './mentor/MentorPageClient'
+import { buildMentorMetadata, pickLang } from './mentor/metadata'
+import { MENTOR_JSON_LD } from './mentor/structured-data'
+import { MDK_BASE } from '@/lib/seo/markdekock'
 
 // Detect if this request is for markdekock.com
 async function isMentorDomain(): Promise<boolean> {
@@ -11,19 +14,16 @@ async function isMentorDomain(): Promise<boolean> {
   return host.includes('markdekock.com') || xfwdHost.includes('markdekock.com')
 }
 
-export async function generateMetadata(): Promise<Metadata> {
+type Props = { searchParams: Promise<{ lang?: string }> }
+
+export async function generateMetadata(props: Props): Promise<Metadata> {
   if (await isMentorDomain()) {
+    const searchParams = await props.searchParams
+    // Same content as /mentor; the homepage is the canonical URL for it.
     return {
-      title: 'AI strategie & executie | Mark de Kock',
-      description: 'Van AI-ambitie naar iets wat écht werkt in jouw organisatie. Persoonlijke begeleiding voor leiders. Max. 5 trajecten tegelijk.',
-      openGraph: {
-        title: 'Mark de Kock — AI strategie & executie',
-        description: 'Van AI-ambitie naar iets wat écht werkt in jouw organisatie.',
-        url: 'https://markdekock.com',
-        siteName: 'markdekock.com',
-        locale: 'nl_NL',
-        type: 'website',
-      },
+      metadataBase: new URL(MDK_BASE),
+      robots: { index: true, follow: true },
+      ...buildMentorMetadata(pickLang(searchParams.lang)),
     }
   }
   return {
@@ -34,7 +34,15 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function RootPage() {
   if (await isMentorDomain()) {
-    return <MentorPage />
+    return (
+      <>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: MENTOR_JSON_LD }}
+        />
+        <MentorPage />
+      </>
+    )
   }
   // All other domains: next-intl middleware handles locale redirect,
   // this is only reached as a fallback.

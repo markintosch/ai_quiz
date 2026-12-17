@@ -28,6 +28,13 @@ const nextConfig = {
   },
   async redirects() {
     return [
+      // www → apex, so markdekock.com is the only indexable host
+      {
+        source:      '/:path*',
+        has:         [{ type: 'host', value: 'www.markdekock.com' }],
+        destination: 'https://markdekock.com/:path*',
+        permanent:   true,
+      },
       // Locale-less assessment URLs → default locale
       { source: '/a/:slug', destination: '/en/a/:slug', permanent: false },
       // Legacy /quiz/ → /a/ (all locales)

@@ -4,7 +4,7 @@
 
 ## Wie
 
-- [Mark de Kock](https://markdekock.com/mentor): Persoonlijke begeleiding voor senior leiders die AI serieus willen aanpakken zonder zich te verliezen in de hype. Max. 5 trajecten tegelijk.
+- [Mark de Kock](https://markdekock.com/): Persoonlijke begeleiding voor senior leiders die AI serieus willen aanpakken zonder zich te verliezen in de hype. Max. 5 trajecten tegelijk.
 - [Aanpak en trajectvormen](https://markdekock.com/mentor/aanpak): Drie engagement-niveaus — Verkenning, Begeleiding, Partnerschap.
 - [Projecten](https://markdekock.com/werk): Voorbeelden van eerder werk in zorg, finance, FMCG, vastgoed, customer experience.
 
@@ -17,7 +17,7 @@
   - Campaign Architect: van brief naar campagne-opzet in uren, niet weken
   - Market Intelligence: continue concurrentie-monitoring, prijsverschuivingen, positionerings-analyse
   - Strategic Scan: second-opinion systeem voor kwartaalplannen, marktentrees, herpositionering
-- [The Crew architectuur](https://markdekock.com/thecrew/nl/): Tien gespecialiseerde AI-agents in drie fasen (Intelligence, Execution, Performance) die samen één marketing-systeem vormen.
+- [The Crew architectuur](https://markdekock.com/thecrew/nl): Tien gespecialiseerde AI-agents in drie fasen (Intelligence, Execution, Performance) die samen één marketing-systeem vormen.
 
 ## Blog & schrijfwerk
 

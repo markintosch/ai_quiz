@@ -1,99 +1,159 @@
 import type { MetadataRoute } from 'next'
+import { headers } from 'next/headers'
 import { createServiceClient } from '@/lib/supabase/server'
+import { MDK_BASE, isMarkdekockHost } from '@/lib/seo/markdekock'
 
-const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? 'https://markdekock.com'
-const LOCALES  = ['en', 'nl', 'fr'] as const
+// Host-aware sitemap. The same app serves markdekock.com and several
+// assessment domains. NEXT_PUBLIC_BASE_URL points at one of those, so using
+// it here made markdekock.com publish a sitemap full of another domain's URLs.
+// Each host now lists only the pages whose canonical URL lives on that host.
+export const dynamic = 'force-dynamic'
 
-// ── Mark de Kock personal pages ───────────────────────────────────────────────
-// Note: /mentor/werk is noindex (canonical is /werk) — use /werk in sitemap
-const MENTOR_PAGES = [
-  { path: '/mentor',        priority: 1.0, changeFrequency: 'weekly'  as const },
-  { path: '/mentor/aanpak', priority: 0.8, changeFrequency: 'monthly' as const },
-  { path: '/werk',          priority: 0.8, changeFrequency: 'monthly' as const },
+const LOCALES = ['en', 'nl', 'fr'] as const
+
+type Freq = 'weekly' | 'monthly' | 'yearly'
+
+// ── markdekock.com: personal pages (homepage is canonical for /mentor) ─────
+// ?lang= variants are listed as hreflang alternates, not as separate entries.
+const MDK_PAGES: Array<{ path: string; priority: number; changeFrequency: Freq; langs?: string[] }> = [
+  { path: '',               priority: 1.0, changeFrequency: 'weekly',  langs: ['en', 'de'] },
+  { path: '/mentor/aanpak', priority: 0.8, changeFrequency: 'monthly', langs: ['en', 'de'] },
+  { path: '/oplossingen',   priority: 0.9, changeFrequency: 'monthly' },
+  { path: '/werk',          priority: 0.8, changeFrequency: 'monthly' },
 ]
 
-// ── AI assessment public pages (locale-prefixed) ──────────────────────────────
+// ── AI assessment public pages (locale-prefixed, assessment hosts only) ────
 const ASSESSMENT_PATHS = [
-  { path: '',         priority: 0.7, changeFrequency: 'weekly'  as const }, // homepage
-  { path: '/a',       priority: 0.6, changeFrequency: 'monthly' as const }, // lite assessment
+  { path: '',            priority: 0.7, changeFrequency: 'weekly'  as const }, // homepage
+  { path: '/a',          priority: 0.6, changeFrequency: 'monthly' as const }, // lite assessment
   { path: '/a/extended', priority: 0.6, changeFrequency: 'monthly' as const }, // full assessment
 ]
 
-// ── AI-benchmark (standalone, own /lang query toggle, NOT locale-prefixed) ───
+// ── AI-benchmark (standalone, own ?lang toggle, NOT locale-prefixed) ───────
 const AI_BENCHMARK_PAGES = [
   { path: '/ai_benchmark',           priority: 0.9, changeFrequency: 'weekly' as const }, // landing
   { path: '/ai_benchmark/dashboard', priority: 0.9, changeFrequency: 'weekly' as const }, // public dashboard
 ]
 
-// ── Legal / utility ───────────────────────────────────────────────────────────
+// ── Legal / utility (every host) ───────────────────────────────────────────
 const UTILITY_PAGES = [
   { path: '/privacy',     priority: 0.3, changeFrequency: 'yearly' as const },
   { path: '/voorwaarden', priority: 0.3, changeFrequency: 'yearly' as const },
 ]
 
-// ── The Crew (markdekock.com — AI Marketing & Sales Command Center) ──────────
-// Static HTML under /public/thecrew; each page has an EN↔NL pair.
-const THECREW_PAGES: Array<{ en: string; nl: string; priority: number; changeFrequency: 'weekly' | 'monthly' }> = [
-  { en: '/thecrew/en/',                           nl: '/thecrew/nl/',                           priority: 0.8, changeFrequency: 'monthly' },
+// ── The Crew (static HTML under /public/thecrew; EN↔NL pairs) ──────────────
+// No trailing slash: Next redirects /thecrew/nl/ → /thecrew/nl with a 308.
+const THECREW_PAGES: Array<{ en: string; nl: string; priority: number; changeFrequency: Freq }> = [
+  { en: '/thecrew/en',                            nl: '/thecrew/nl',                            priority: 0.8, changeFrequency: 'monthly' },
   { en: '/thecrew/en/pitch-standalone.html',      nl: '/thecrew/nl/pitch-standalone.html',      priority: 0.6, changeFrequency: 'monthly' },
   { en: '/thecrew/en/concept-companion.html',     nl: '/thecrew/nl/concept-companion.html',     priority: 0.6, changeFrequency: 'monthly' },
   { en: '/thecrew/en/agency-poc-mapping.html',    nl: '/thecrew/nl/agency-poc-mapping.html',    priority: 0.5, changeFrequency: 'monthly' },
   { en: '/thecrew/en/commercial-term-sheet.html', nl: '/thecrew/nl/commercial-term-sheet.html', priority: 0.5, changeFrequency: 'monthly' },
 ]
 
+async function getHostBase(): Promise<{ base: string; isMdk: boolean }> {
+  try {
+    const h     = await headers()
+    const host  = h.get('x-forwarded-host') ?? h.get('host')
+    if (isMarkdekockHost(host)) return { base: MDK_BASE, isMdk: true }
+    const proto = h.get('x-forwarded-proto') || 'https'
+    if (host) return { base: `${proto}://${host}`, isMdk: false }
+  } catch { /* not available in some build contexts */ }
+  return { base: process.env.NEXT_PUBLIC_BASE_URL ?? MDK_BASE, isMdk: false }
+}
+
+// lastModified is only set where we know the real date (blog posts).
+// A build-time timestamp on every URL tells crawlers nothing.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const { base: BASE_URL, isMdk } = await getHostBase()
   const entries: MetadataRoute.Sitemap = []
 
-  // Mentor pages — no locale prefix, high priority
-  for (const { path, priority, changeFrequency } of MENTOR_PAGES) {
+  if (!isMdk) {
+    // Assessment hosts: locale-prefixed assessment pages + legal pages.
+    for (const locale of LOCALES) {
+      for (const { path, priority, changeFrequency } of ASSESSMENT_PATHS) {
+        entries.push({
+          url: `${BASE_URL}/${locale}${path}`,
+          changeFrequency,
+          priority,
+          alternates: {
+            languages: Object.fromEntries(
+              LOCALES.map(l => [l, `${BASE_URL}/${l}${path}`])
+            ),
+          },
+        })
+      }
+    }
+    for (const { path, priority, changeFrequency } of UTILITY_PAGES) {
+      entries.push({ url: `${BASE_URL}${path}`, changeFrequency, priority })
+    }
+    return entries
+  }
+
+  // ── markdekock.com ──────────────────────────────────────────────────────
+  for (const { path, priority, changeFrequency, langs } of MDK_PAGES) {
+    const url = path ? `${BASE_URL}${path}` : BASE_URL
     entries.push({
-      url:             `${BASE_URL}${path}`,
-      lastModified:    new Date(),
+      url,
+      changeFrequency,
+      priority,
+      ...(langs ? {
+        alternates: {
+          languages: {
+            nl: url,
+            ...Object.fromEntries(langs.map(l => [l, `${BASE_URL}${path || '/'}?lang=${l}`])),
+            'x-default': url,
+          },
+        },
+      } : {}),
+    })
+  }
+
+  // Blog index (NL/EN/DE)
+  entries.push({
+    url:             `${BASE_URL}/blog`,
+    changeFrequency: 'weekly',
+    priority:        0.9,
+    alternates: {
+      languages: {
+        nl:          `${BASE_URL}/blog`,
+        en:          `${BASE_URL}/blog?lang=en`,
+        de:          `${BASE_URL}/blog?lang=de`,
+        'x-default': `${BASE_URL}/blog`,
+      },
+    },
+  })
+
+  // Blog posts: every published post + translations, with hreflang alternates.
+  try {
+    entries.push(...await fetchBlogSitemapEntries(BASE_URL))
+  } catch {
+    // Sitemap should not 500 if Supabase is unreachable; skip blog entries.
+  }
+
+  // AI-benchmark: standalone product, internal lang toggle (no locale prefix)
+  for (const { path, priority, changeFrequency } of AI_BENCHMARK_PAGES) {
+    entries.push({
+      url: `${BASE_URL}${path}`,
       changeFrequency,
       priority,
       alternates: {
         languages: {
-          'nl': `${BASE_URL}${path}?lang=nl`,
-          'en': `${BASE_URL}${path}?lang=en`,
-          'de': `${BASE_URL}${path}?lang=de`,
+          'nl':        `${BASE_URL}${path}`,
+          'en':        `${BASE_URL}${path}?lang=en`,
+          'fr':        `${BASE_URL}${path}?lang=fr`,
+          'de':        `${BASE_URL}${path}?lang=de`,
+          'x-default': `${BASE_URL}${path}`,
         },
       },
     })
   }
 
-  // Locale-prefixed assessment pages
-  for (const locale of LOCALES) {
-    for (const { path, priority, changeFrequency } of ASSESSMENT_PATHS) {
-      entries.push({
-        url:             `${BASE_URL}/${locale}${path}`,
-        lastModified:    new Date(),
-        changeFrequency,
-        priority,
-        alternates: {
-          languages: Object.fromEntries(
-            LOCALES.map(l => [l, `${BASE_URL}/${l}${path}`])
-          ),
-        },
-      })
-    }
-  }
-
-  // Utility pages
-  for (const { path, priority, changeFrequency } of UTILITY_PAGES) {
-    entries.push({
-      url:             `${BASE_URL}${path}`,
-      lastModified:    new Date(),
-      changeFrequency,
-      priority,
-    })
-  }
-
-  // The Crew — each page listed once per locale, with hreflang pairing
+  // The Crew: each page listed once per locale, with hreflang pairing
   for (const page of THECREW_PAGES) {
     for (const lang of ['en', 'nl'] as const) {
       entries.push({
         url:             `${BASE_URL}${page[lang]}`,
-        lastModified:    new Date(),
         changeFrequency: page.changeFrequency,
         priority:        page.priority,
         alternates: {
@@ -107,65 +167,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  // AI-benchmark — standalone product, internal lang toggle (no locale prefix)
-  for (const { path, priority, changeFrequency } of AI_BENCHMARK_PAGES) {
-    entries.push({
-      url:             `${BASE_URL}${path}`,
-      lastModified:    new Date(),
-      changeFrequency,
-      priority,
-      alternates: {
-        languages: {
-          'nl':        `${BASE_URL}${path}?lang=nl`,
-          'en':        `${BASE_URL}${path}?lang=en`,
-          'fr':        `${BASE_URL}${path}?lang=fr`,
-          'de':        `${BASE_URL}${path}?lang=de`,
-          'x-default': `${BASE_URL}${path}?lang=nl`,
-        },
-      },
-    })
-  }
+  // The Crew picker (language chooser) and NL-only essay
+  entries.push({ url: `${BASE_URL}/thecrew`,                 changeFrequency: 'monthly', priority: 0.7 })
+  entries.push({ url: `${BASE_URL}/thecrew/nl/artikel.html`, changeFrequency: 'yearly',  priority: 0.5 })
 
-  // The Crew picker (language chooser at /thecrew/)
-  entries.push({
-    url:             `${BASE_URL}/thecrew/`,
-    lastModified:    new Date(),
-    changeFrequency: 'monthly',
-    priority:        0.7,
-  })
-
-  // The Crew — NL-only article (essay by Mark de Kock)
-  entries.push({
-    url:             `${BASE_URL}/thecrew/nl/artikel.html`,
-    lastModified:    new Date(),
-    changeFrequency: 'yearly',
-    priority:        0.5,
-  })
-
-  // ── Blog index (NL/EN/DE) ───────────────────────────────────────────────
-  entries.push({
-    url:             `${BASE_URL}/blog`,
-    lastModified:    new Date(),
-    changeFrequency: 'weekly',
-    priority:        0.9,
-    alternates: {
-      languages: {
-        nl:          `${BASE_URL}/blog`,
-        en:          `${BASE_URL}/blog?lang=en`,
-        de:          `${BASE_URL}/blog?lang=de`,
-        'x-default': `${BASE_URL}/blog`,
-      },
-    },
-  })
-
-  // ── Blog posts ──────────────────────────────────────────────────────────
-  // Pull every published post + its translations, group by translation graph,
-  // and emit one sitemap entry per locale variant with hreflang alternates.
-  try {
-    const blogEntries = await fetchBlogSitemapEntries()
-    entries.push(...blogEntries)
-  } catch {
-    // Sitemap should not 500 if Supabase is unreachable — skip blog entries.
+  for (const { path, priority, changeFrequency } of UTILITY_PAGES) {
+    entries.push({ url: `${BASE_URL}${path}`, changeFrequency, priority })
   }
 
   return entries
@@ -181,7 +188,7 @@ interface BlogSitemapRow {
   updated_at:   string
 }
 
-async function fetchBlogSitemapEntries(): Promise<MetadataRoute.Sitemap> {
+async function fetchBlogSitemapEntries(BASE_URL: string): Promise<MetadataRoute.Sitemap> {
   const supabase = createServiceClient()
   const { data, error } = await supabase
     .from('blog_posts')
