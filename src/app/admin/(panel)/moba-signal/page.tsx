@@ -7,6 +7,7 @@
 // on /moba/signal; everything rejected stays stored as learning-loop data.
 
 import { useCallback, useEffect, useState } from 'react'
+import { MOBA_ARCHIVED } from '@/lib/moba/archive'
 import { PositioningPaperView } from '@/components/moba/signal/Positioning'
 import type { PositioningPaper } from '@/products/moba_signal/types'
 
@@ -356,6 +357,16 @@ export default function MobaSignalAdmin() {
         </div>
         {notice && <span className={`text-xs px-3 py-1.5 rounded-lg ${noticeErr ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-gray-100 text-gray-700'}`}>{noticeErr ? '⚠ ' : ''}{notice}</span>}
       </header>
+
+      {MOBA_ARCHIVED && (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <strong>Gearchiveerd.</strong> De opdracht is afgerond. Geplande collectie, weekbrief en
+          kwartaalpaper staan uit. Het dashboard en alle data blijven bereikbaar als naslag.
+          Heropenen: zet <code className="text-xs">MOBA_ARCHIVED</code> op <code className="text-xs">false</code> in{' '}
+          <code className="text-xs">src/lib/moba/archive.ts</code> en zet de crons terug in{' '}
+          <code className="text-xs">vercel.json</code>.
+        </div>
+      )}
 
       {/* ── Sources ── */}
       <section>

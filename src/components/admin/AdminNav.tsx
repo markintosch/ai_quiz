@@ -17,6 +17,8 @@ interface NavGroup {
   key:   string
   label: string
   items: NavItem[]
+  /** Collapsed until the user opens it (e.g. the archive group). */
+  defaultCollapsed?: boolean
 }
 
 const GROUPS: NavGroup[] = [
@@ -56,9 +58,6 @@ const GROUPS: NavGroup[] = [
     label: 'Klanten',
     items: [
       { href: '/admin/hcss', label: '🛡️ HCSS' },
-      { href: '/admin/moba', label: '🥚 MOBA Marketing Survey' },
-      { href: '/admin/moba/questions', label: '   ↳ Vragen' },
-      { href: '/admin/moba-signal', label: '📡 MOBA Signal collectie' },
     ],
   },
   {
@@ -109,6 +108,16 @@ const GROUPS: NavGroup[] = [
       { href: '/admin/privacy',  label: 'Privacy & Data' },
     ],
   },
+  {
+    key:   'archive',
+    label: 'Archief',
+    defaultCollapsed: true,
+    items: [
+      { href: '/admin/moba',           label: 'MOBA Marketing Survey (afgerond)' },
+      { href: '/admin/moba/questions', label: '   ↳ Vragen' },
+      { href: '/admin/moba-signal',    label: 'MOBA Signal (afgerond)' },
+    ],
+  },
 ]
 
 const STORAGE_KEY = 'admin-nav-collapsed-v1'
@@ -146,7 +155,9 @@ export default function AdminNav() {
 
   function toggle(key: string) {
     setCollapsed(prev => {
-      const next = { ...prev, [key]: !prev[key] }
+      const group = GROUPS.find(g => g.key === key)
+      const current = prev[key] ?? group?.defaultCollapsed ?? false
+      const next = { ...prev, [key]: !current }
       try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next)) } catch { /* */ }
       return next
     })
@@ -181,7 +192,8 @@ export default function AdminNav() {
       <nav className="flex-1 px-3 pb-4 overflow-y-auto space-y-1">
         {filteredGroups.map(group => {
           // While searching, force-expand. Otherwise use stored state.
-          const expanded = isSearching || !collapsed[group.key]
+          const isCollapsed = collapsed[group.key] ?? group.defaultCollapsed ?? false
+          const expanded = isSearching || !isCollapsed
           return (
             <div key={group.key}>
               <button

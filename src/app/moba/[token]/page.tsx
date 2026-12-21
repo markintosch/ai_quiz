@@ -1,6 +1,7 @@
 import { createServiceClient } from '@/lib/supabase/server'
 import { getMobaContent } from '@/lib/moba/content'
 import { MobaSurvey } from './MobaSurvey'
+import { MOBA_ARCHIVED } from '@/lib/moba/archive'
 
 export const dynamic = 'force-dynamic'
 
@@ -32,6 +33,20 @@ export default async function MobaSurveyPage({ params, searchParams }: PageProps
         demo
         initialStep={view === 'report' ? 'demoReport' : 'intro'}
       />
+    )
+  }
+
+  // ── Archived: survey closed for new responses ──────────────
+  if (MOBA_ARCHIVED) {
+    return (
+      <main className="min-h-screen bg-gray-50 flex items-center justify-center px-6">
+        <div className="max-w-md text-center">
+          <h1 className="text-2xl font-bold text-gray-900 mb-3">Deze survey is afgerond</h1>
+          <p className="text-gray-600">
+            Bedankt voor je interesse. Er worden geen nieuwe antwoorden meer verzameld.
+          </p>
+        </div>
+      </main>
     )
   }
 

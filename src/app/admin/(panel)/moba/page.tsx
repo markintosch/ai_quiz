@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { MOBA_ARCHIVED } from '@/lib/moba/archive'
 
 export const dynamic = 'force-dynamic'
 
@@ -101,12 +102,23 @@ export default function AdminMobaPage() {
   return (
     <div className="max-w-3xl mx-auto px-6 py-10">
       <h1 className="text-2xl font-bold text-gray-900 mb-1">MOBA Marketing Survey</h1>
-      <p className="text-sm text-gray-500 mb-8">
-        Maak per afname één team aan. Je krijgt een anonieme invul-link (naar het team) en een
-        aparte groepsrapport-link (voor in de meeting).
-      </p>
+      {MOBA_ARCHIVED ? (
+        <div className="mb-8 mt-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <strong>Gearchiveerd.</strong> De opdracht is afgerond. Invul-links zijn gesloten en er
+          kunnen geen nieuwe afnames worden aangemaakt. Groepsrapporten en de{' '}
+          <a href="/moba/demo" className="underline">demo</a> blijven bereikbaar als naslag.
+          Heropenen: zet <code className="text-xs">MOBA_ARCHIVED</code> op <code className="text-xs">false</code> in{' '}
+          <code className="text-xs">src/lib/moba/archive.ts</code>.
+        </div>
+      ) : (
+        <p className="text-sm text-gray-500 mb-8">
+          Maak per afname één team aan. Je krijgt een anonieme invul-link (naar het team) en een
+          aparte groepsrapport-link (voor in de meeting).
+        </p>
+      )}
 
       {/* Create form */}
+      {!MOBA_ARCHIVED && (
       <form onSubmit={create} className="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-8">
         <h2 className="text-base font-semibold text-gray-900 mb-4">Nieuw team / afname</h2>
         <div className="space-y-4">
@@ -156,6 +168,7 @@ export default function AdminMobaPage() {
           {creating ? 'Aanmaken…' : 'Team aanmaken'}
         </button>
       </form>
+      )}
 
       {/* Feedback */}
       {feedback.length > 0 && (
@@ -193,11 +206,11 @@ export default function AdminMobaPage() {
                   </p>
                 </div>
                 <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${t.active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'}`}>
-                  {t.active ? 'actief' : 'gesloten'}
+                  {MOBA_ARCHIVED ? 'gearchiveerd' : t.active ? 'actief' : 'gesloten'}
                 </span>
               </div>
               <div className="space-y-2">
-                <CopyField label="Invul-link" url={`${origin}/moba/${t.submit_token}`} />
+                {!MOBA_ARCHIVED && <CopyField label="Invul-link" url={`${origin}/moba/${t.submit_token}`} />}
                 <CopyField label="Groepsrapport" url={`${origin}/moba/results/${t.results_token}`} />
               </div>
             </div>

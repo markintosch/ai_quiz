@@ -7,6 +7,7 @@ import { getProductConfig } from '@/products'
 import { MOBA_QUESTIONS } from '@/products/moba_marketing/questions'
 import { MOBA_PRIORITY_OPTIONS, MOBA_PRIORITY_TOTAL, MOBA_OPEN_QUESTIONS } from '@/products/moba_marketing/config'
 import { rateLimit, getClientIp } from '@/lib/rateLimit'
+import { MOBA_ARCHIVED } from '@/lib/moba/archive'
 import type { AnswerMap } from '@/types'
 
 const OPEN_MAX = 2000 // char cap per open answer
@@ -15,6 +16,10 @@ const OPEN_MAX = 2000 // char cap per open answer
 // No PII: we store answers, computed dimension scores, priorities, open text
 // and an optional segment. Nothing that identifies a person.
 export async function POST(req: NextRequest) {
+  if (MOBA_ARCHIVED) {
+    return NextResponse.json({ error: 'Deze survey is afgerond.' }, { status: 410 })
+  }
+
   // ── Rate limiting (unauthenticated route) ──────────────────
   const ip = getClientIp(req.headers)
   const rl = rateLimit(`moba-submit:${ip}`, 5, 10 * 60 * 1000)

@@ -7,6 +7,7 @@ import { aggregateMoba } from '@/lib/moba/aggregate'
 import { MobaGroupReport } from '@/components/moba/MobaGroupReport'
 import type { MobaContent } from '@/lib/moba/content'
 import { MobaFeedback } from './MobaFeedback'
+import { MOBA_ARCHIVED } from '@/lib/moba/archive'
 
 type Step = 'intro' | 'questions' | 'priority' | 'open' | 'segment' | 'submitting' | 'done' | 'error' | 'demoReport'
 
@@ -457,9 +458,11 @@ export function MobaSurvey({ submitToken, teamName, segmentationEnabled, content
 
             <MobaGroupReport data={demoData} teamName={teamName} demo />
 
-            <div className="mt-6">
-              <MobaFeedback />
-            </div>
+            {!MOBA_ARCHIVED && (
+              <div className="mt-6">
+                <MobaFeedback />
+              </div>
+            )}
 
             <div className="mt-6 text-center">
               <button

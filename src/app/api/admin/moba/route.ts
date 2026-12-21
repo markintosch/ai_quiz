@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { MOBA_ARCHIVED } from '@/lib/moba/archive'
 import { randomBytes } from 'crypto'
 import { createServiceClient } from '@/lib/supabase/server'
 import { isAuthorised } from '@/lib/admin/auth'
@@ -53,6 +54,9 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   if (!(await isAuthorised())) {
     return NextResponse.json({ error: 'Unauthorised' }, { status: 401 })
+  }
+  if (MOBA_ARCHIVED) {
+    return NextResponse.json({ error: 'MOBA is gearchiveerd. Nieuwe afnames zijn uitgeschakeld.' }, { status: 410 })
   }
 
   let body: { name?: string; code?: string; segmentationEnabled?: boolean; minResponses?: number }

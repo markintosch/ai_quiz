@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { Resend } from 'resend'
 import { createServiceClient } from '@/lib/supabase/server'
 import { rateLimit, getClientIp } from '@/lib/rateLimit'
+import { MOBA_ARCHIVED } from '@/lib/moba/archive'
 
 const resend = new Resend(process.env.RESEND_API_KEY)
 const FROM = 'Brand PWRD Media <results@brandpwrdmedia.com>'
@@ -13,6 +14,10 @@ const TO = process.env.ADMIN_EMAIL ?? 'mark@brandpwrdmedia.com'
 // Persists to the DB FIRST (durable vangnet), then emails Mark best-effort.
 // No PII stored.
 export async function POST(req: NextRequest) {
+  if (MOBA_ARCHIVED) {
+    return NextResponse.json({ error: 'Deze survey is afgerond.' }, { status: 410 })
+  }
+
   const ip = getClientIp(req.headers)
   const rl = rateLimit(`moba-feedback:${ip}`, 5, 30 * 60 * 1000)
   if (!rl.allowed) {
